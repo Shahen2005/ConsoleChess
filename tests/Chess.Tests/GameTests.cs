@@ -137,6 +137,93 @@ public class GameTests
     }
 
     [Fact]
+    public void Cannot_castle_out_of_check()
+    {
+        var board = BoardWithKings(blackKing: "a8");
+        board["h1"] = new Rook(PieceColor.White);
+        board["e8"] = new Rook(PieceColor.Black);   // gives check on the e-file
+        var game = new Game(board, PieceColor.White);
+
+        Assert.Throws<InvalidOperationException>(() => game.MakeMove("e1", "g1"));
+    }
+
+    [Fact]
+    public void Cannot_castle_after_rook_has_moved()
+    {
+        var board = BoardWithKings();
+        board["h1"] = new Rook(PieceColor.White);
+        var game = new Game(board, PieceColor.White);
+        game.MakeMove("h1", "h2");
+        game.MakeMove("e8", "d8");
+        game.MakeMove("h2", "h1");
+        game.MakeMove("d8", "e8");
+
+        Assert.Throws<InvalidOperationException>(() => game.MakeMove("e1", "g1"));
+    }
+
+    [Fact]
+    public void Cannot_castle_away_from_the_back_rank()
+    {
+        var board = BoardWithKings(whiteKing: "e4", blackKing: "a8");
+        board["h4"] = new Rook(PieceColor.White);
+        var game = new Game(board, PieceColor.White);
+
+        Assert.DoesNotContain(game.GetLegalMoves(Position.Parse("e4")), m => m.To == Position.Parse("g4"));
+    }
+
+    [Fact]
+    public void En_passant_is_only_allowed_right_after_the_double_step()
+    {
+        var game = new Game();
+        game.MakeMove("e2", "e4");
+        game.MakeMove("a7", "a6");
+        game.MakeMove("e4", "e5");
+        game.MakeMove("d7", "d5");
+        game.MakeMove("h2", "h3");   // White misses the chance
+        game.MakeMove("a6", "a5");
+
+        Assert.Throws<InvalidOperationException>(() => game.MakeMove("e5", "d6"));
+    }
+
+    [Fact]
+    public void Invalid_promotion_piece_is_rejected_without_exception()
+    {
+        var board = BoardWithKings(whiteKing: "e1", blackKing: "h7");
+        board["a7"] = new Pawn(PieceColor.White);
+        var game = new Game(board, PieceColor.White);
+
+        bool ok = game.TryMove(Position.Parse("a7"), Position.Parse("a8"), PieceType.King, out var error);
+
+        Assert.False(ok);
+        Assert.NotEmpty(error);
+        Assert.IsType<Pawn>(game.Board["a7"]);
+        Assert.Equal(PieceColor.White, game.CurrentTurn);
+    }
+
+    [Fact]
+    public void Move_after_checkmate_is_rejected()
+    {
+        var game = new Game();
+        game.MakeMove("f2", "f3");
+        game.MakeMove("e7", "e5");
+        game.MakeMove("g2", "g4");
+        game.MakeMove("d8", "h4");
+
+        Assert.False(game.TryMove(Position.Parse("a2"), Position.Parse("a3"), null, out var error));
+        Assert.Contains("over", error);
+    }
+
+    [Fact]
+    public void History_records_moves_in_order()
+    {
+        var game = new Game();
+        game.MakeMove("e2", "e4");
+        game.MakeMove("e7", "e5");
+
+        Assert.Equal(new[] { "e2e4", "e7e5" }, game.History.Select(m => m.ToString()));
+    }
+
+    [Fact]
     public void Pinned_piece_has_no_legal_moves()
     {
         var board = BoardWithKings(whiteKing: "e1", blackKing: "a8");

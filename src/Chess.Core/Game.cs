@@ -62,7 +62,8 @@ public sealed class Game
         // Promotion produces four candidates; default to a queen
         var move = candidates.Count == 1
             ? candidates[0]
-            : candidates.First(m => m.Promotion == (promotion ?? PieceType.Queen));
+            : candidates.FirstOrDefault(m => m.Promotion == (promotion ?? PieceType.Queen));
+        if (move is null) { error = $"A pawn cannot promote to a {promotion}."; return false; }
 
         EnPassantTarget = Apply(Board, move, EnPassantTarget);
         _history.Add(move);
@@ -102,7 +103,7 @@ public sealed class Game
         }
 
         // Castling
-        if (piece is King && !piece.HasMoved && from.Col == 4 && !Board.IsAttacked(from, piece.Color.Opposite()))
+        if (piece is King king && !king.HasMoved && from == king.StartSquare && !Board.IsAttacked(from, king.Color.Opposite()))
         {
             foreach (var m in GetCastlingMoves(from, piece.Color)) yield return m;
         }

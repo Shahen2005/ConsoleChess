@@ -26,8 +26,11 @@ while (true)
     }
 
     Console.Write($"{game.CurrentTurn} to move > ");
-    var input = Console.ReadLine()?.Trim().ToLowerInvariant();
-    if (string.IsNullOrEmpty(input)) continue;
+    var line = Console.ReadLine();
+    if (line is null) return;   // end of input (Ctrl+Z or a closed pipe)
+
+    var input = line.Trim().ToLowerInvariant();
+    if (input.Length == 0) continue;
 
     if (input is "quit" or "exit") return;
 
